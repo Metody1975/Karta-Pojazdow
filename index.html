@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Mój Garaż - Baza Serwisowa</title>
+    <meta name="theme-color" content="#121417">
+    <style>
+        :root {
+            --bg: #121417; --card: #1c1f24; --accent: #3b82f6;
+            --text: #f3f4f6; --text-muted: #9ca3af; --border: #2e333b;
+            --success: #10b981; --warning: #f59e0b; --danger: #ef4444;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        body { background-color: var(--bg); color: var(--text); padding-bottom: 80px; }
+        header { background: var(--card); padding: 15px 20px; border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 100; display: flex; justify-content: space-between; align-items: center; }
+        header h1 { font-size: 1.2rem; display: flex; align-items: center; gap: 8px; }
+        .status-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--warning); display: inline-block; }
+        .status-dot.online { background: var(--success); box-shadow: 0 0 8px var(--success); }
+        .vehicle-tabs { display: flex; overflow-x: auto; gap: 8px; padding: 12px 15px; background: #16181c; border-bottom: 1px solid var(--border); }
+        .tab-btn { background: var(--card); color: var(--text-muted); border: 1px solid var(--border); padding: 10px 16px; border-radius: 10px; font-weight: 600; font-size: 0.9rem; white-space: nowrap; cursor: pointer; }
+        .tab-btn.active { background: var(--accent); color: white; border-color: var(--accent); }
+        .container { max-width: 800px; margin: 0 auto; padding: 15px; }
+        .summary-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 15px; }
+        .stat-box { background: var(--card); padding: 14px; border-radius: 12px; border: 1px solid var(--border); }
+        .stat-label { font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; }
+        .stat-value { font-size: 1.2rem; font-weight: 700; margin-top: 4px; }
+        .stat-sub { font-size: 0.8rem; color: var(--success); margin-top: 2px; }
+        .btn { width: 100%; padding: 14px; border-radius: 10px; border: none; font-weight: 600; font-size: 1rem; cursor: pointer; margin-bottom: 15px; }
+        .btn-primary { background: var(--accent); color: white; }
+        .btn-secondary { background: var(--card); color: var(--text); border: 1px solid var(--border); padding: 6px 12px; border-radius: 8px; font-size: 0.8rem; cursor: pointer; }
+        .info-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; margin-bottom: 15px; overflow: hidden; }
+        .info-header { padding: 14px 16px; font-weight: 600; display: flex; justify-content: space-between; cursor: pointer; background: #20242a; }
+        .info-content { padding: 15px; display: none; border-top: 1px solid var(--border); font-size: 0.9rem; }
+        .info-content.open { display: block; }
+        .spec-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #282c34; }
+        .spec-key { color: var(--text-muted); }
+        .spec-val { font-weight: 600; text-align: right; }
+        .parts-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+        .parts-table th, .parts-table td { border: 1px solid var(--border); padding: 8px; text-align: left; }
+        .search-box { width: 100%; padding: 12px 15px; border-radius: 10px; border: 1px solid var(--border); background: var(--card); color: var(--text); font-size: 0.95rem; margin-bottom: 15px; }
+        .history-list { display: flex; flex-direction: column; gap: 10px; }
+        .history-item { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
+        .h-top { display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 0.85rem; }
+        .h-date { color: var(--accent); font-weight: 700; }
+        .h-mileage { background: #262b33; padding: 3px 8px; border-radius: 6px; font-weight: 600; }
+        .h-title { font-size: 0.98rem; font-weight: 600; line-height: 1.4; margin-bottom: 8px; }
+        .h-bottom { display: flex; justify-content: space-between; align-items: center; font-size: 0.82rem; color: var(--text-muted); border-top: 1px solid #282c34; padding-top: 8px; }
+        .h-cost { color: var(--success); font-weight: 700; font-size: 0.95rem; }
+        .del-btn { background: none; border: none; color: var(--danger); font-size: 1rem; cursor: pointer; padding: 4px; }
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 200; align-items: center; justify-content: center; padding: 15px; }
+        .modal.open { display: flex; }
+        .modal-content { background: var(--card); width: 100%; max-width: 500px; border-radius: 16px; padding: 20px; border: 1px solid var(--border); }
+        .form-group { margin-bottom: 12px; }
+        .form-group label { display: block; font-size: 0.85rem; color: var(--text-muted); margin-bottom: 5px; }
+        .form-group input, .form-group textarea { width: 100%; padding: 12px; border-radius: 8px; border: 1px solid var(--border); background: #121417; color: var(--text); font-size: 1rem; }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>🚗 Mój Garaż <span id="dbStatus" class="status-dot"></span></h1>
+    <button class="btn-secondary" onclick="exportCSV()">📥 Excel (CSV)</button>
+</header>
+
+<div class="vehicle-tabs" id="vehicleTabs"></div>
+
+<div class="container">
+    <div class="summary-grid">
+        <div class="stat-box">
+            <div class="stat-label">Ostatni przebieg</div>
+            <div class="stat-value" id="statMileage">-</div>
+            <div class="stat-sub" id="statLastOil">Olej: brak danych</div>
+        </div>
+        <div class="stat-box">
+            <div class="stat-label">Suma wydatków</div>
+            <div class="stat-value" id="statCost">0 PLN</div>
+            <div class="stat-sub" id="statCount">0 wpisów</div>
+        </div>
+    </div>
+
+    <button class="btn btn-primary" onclick="openModal()">➕ Dodaj naprawę / olej</button>
+
+    <div class="info-card">
+        <div class="info-header" onclick="toggleSection('specsContent')">
+            <span>📋 Dane pojazdu (VIN, kody)</span><span>▼</span>
+        </div>
+        <div class="info-content" id="specsContent"></div>
+    </div>
+
+    <div class="info-card">
+        <div class="info-header" onclick="toggleSection('partsContent')">
+            <span>🔧 Ściągawka: Numery filtrów i olejów</span><span>▼</span>
+        </div>
+        <div class="info-content" id="partsContent">
+            <div style="overflow-x:auto;">
+                <table class="parts-table">
+                    <tr><th>Część</th><th>Audi Q5</th><th>Skoda Superb</th><th>Audi A3</th></tr>
+                    <tr><td><b>Filtr oleju</b></td><td>Filtron: OE688/2<br>Mann: HU 6013 z<br>OE: 06L 115 562</td><td>Filtron: OE688<br>Mann: HU 7008 z<br>OE: 03L 115 562</td><td>Filtron: OE 688/5<br>Mann: HU 6013 z<br>OE: 06L 115 562 B</td></tr>
+                    <tr><td><b>Filtr powietrza</b></td><td>Filtron: AK376/1<br>Mann: C 17 013<br>OE: 8W0 133 843 C</td><td>Filtron: AP139/2<br>Mann: C 35 154<br>OE: 1K0 129 620 D</td><td>Filtron: AP 139/5<br>Mann: C 30 005<br>OE: 5Q0 129 620 B</td></tr>
+                    <tr><td><b>Filtr kabinowy</b></td><td>Filtron: K1378A<br>Mann: CUK 31 003</td><td>Filtron: K1111A<br>Mann: CUK 2939</td><td>Filtron: K 1311 A<br>Mann: CUK 26 009<br>OE: 5Q0 819 653</td></tr>
+                    <tr><td><b>Filtr paliwa</b></td><td>-</td><td>Filtron: PE973/3</td><td>-</td></tr>
+                    <tr><td><b>Korek miski</b></td><td>OE: 06L 103 801<br>Febi: 48871</td><td>-</td><td>OE: 06L 103 801<br>Febi: 48871</td></tr>
+                </table>
+            </div>
+            <p style="margin-top:10px; line-height:1.5; font-size:0.85rem;">
+                <b>Olej silnikowy:</b> Castrol Edge 5W30 LL VW 504.00 / 507.00<br>
+                <b>Skrzynia A3 (DQ381):</b> Olej OE G 055 529 A2 (6L stat. / 10L dyn.) lub Ravenol ATF DSG-Fluid | Filtr: OE 0GC 325 183 A / Mann H 6003z / Filtron OE 666/3<br>
+                <b>Dyferencjały A3:</b> OE G 052 145 S2 lub Ravenol VSG 75W-90 (Przód 0,9L / Tył 0,7-0,9L) | Korki: N 902 818 02<br>
+                <b>Haldex A3:</b> OE G 060 175 A2 (650-750 ml) lub Ravenol AWD-H Fluid | Zestaw śrub: 0CQ 598 305
+            </p>
+        </div>
+    </div>
+
+    <input type="text" class="search-box" id="searchInput" placeholder="🔍 Szukaj w historii (np. olej, klocki, filtr)..." oninput="renderHistory()">
+    <div class="history-list" id="historyList"></div>
+</div>
+
+<div class="modal" id="addModal">
+    <div class="modal-content">
+        <div style="display:flex; justify-content:space-between; margin-bottom:15px;">
+            <h3>Nowy wpis serwisowy</h3>
+            <button onclick="closeModal()" style="background:none; border:none; color:white; font-size:1.3rem;">✕</button>
+        </div>
+        <div class="form-group"><label>Data</label><input type="date" id="inpDate"></div>
+        <div class="form-group"><label>Licznik / Przebieg (np. 72500 km)</label><input type="text" id="inpMileage" placeholder="np. 72500 km"></div>
+        <div class="form-group"><label>Czynność / Opis naprawy</label><textarea id="inpAction" rows="3" placeholder="np. Wymiana oleju i filtrów"></textarea></div>
+        <div class="form-group"><label>Gdzie / Marka części</label><input type="text" id="inpWhere" placeholder="np. Allegro / Warsztat"></div>
+        <div class="form-group"><label>Koszt (np. 250 PLN)</label><input type="text" id="inpCost" placeholder="np. 250 PLN"></div>
+        <button class="btn btn-primary" onclick="saveEntry()">💾 Zapisz w bazie</button>
+    </div>
+</div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js">/</script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js">/</script>
+<script>
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCX04zgehIQr9-c1RBd8Xs0LacDLxGFDoo",
+  authDomain: "https://firebaseapp.com",
+  projectId: "terminal-radomsko",
+  storageBucket: "terminal-radomsko.firebasestorage.app",
+  messagingSenderId: "173805579338",
+  appId: "1:173805579338:web:42a9c1ef00b9464ddcab3"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+const docRef = db.collection("terminale").doc("moje_pojazdy");
+
+const initialData = {
+    a3: {
+        name: "Audi A3",
+        specs: {
+            "VIN": "WAUJEGFF0LA033151",
+            "Rok produkcji": "2020",
+            "Kod silnika": "DHHA",
+            "Kod skrzyni biegów": "UGB UAK",
+            "Kod producenta": "8VM BEY",
+            "Kod koloru": "LX7R",
+            "Data pierw. rej.": "01.01.2020 / 10.04.2025 PL",
+            "Poprzedni nr rej.": "EZG 6495F",
+            "Data zakupu / licznik": "07.10.2026 / 58277 km"
+        },
+        history: [
+            { date: "2026-10-10", action: "Zakup dywaników gumowych", where: "Allegro sma-amal-plast", cost: "158 PLN", mileage: "" },
+            { date: "2026-04-29", action: "WYMIANA OLEJU I FILTRÓW: OLEJ, KABINA, POWIETRZE", where: "POPRZEDNI WŁAŚCICIEL", cost: "", mileage: "58015 km" }
+        ]
+    },
+    q5: {
+        name: "Audi Q5",
+        specs: {
+            "VIN": "WAUZZZFY4J2187230",
+            "Nr rejestracyjny": "CB 234 JH",
+            "Rok produkcji": "2018",
+            "Kod silnika": "DAXB",
+            "Kod skrzyni biegów": "YJN SUW",
+            "Kod producenta": "FYB AAY",
+            "Kod koloru": "LY3S",
+            "Data pierw. rej.": "2018-10-11",
+            "Data zakupu": "2024-02-01"
+        },
+        history: [
+            { date: "2025-12-31", action: "WYMIANA OLEJU, FILTRA OLEJU I KABINY", where: "", cost: "", mileage: "71169 km" },
+            { date: "2025-12-02", action: "ZAKUP FILTRÓW: KABINOWY K1378A, OLEJU OE688/2, POWIETRZA AK376/1", where: "ALLEGRO autofifer", cost: "131,26 PLN (53,55 + 21,74 + 55,97)", mileage: "" },
+            { date: "2025-11-28", action: "ZAKUP OLEJU SILNIKOWEGO Castrol Edge Titanium FST LL 5l 5W30", where: "ALLEGRO SMA_CASTROL", cost: "179,80 PLN", mileage: "" },
+            { date: "2025-11-28", action: "ZAKUP PŁUKANKI SILNIKA Liqui Moly Pro 2662 500ml", where: "ALLEGRO NordaParts", cost: "34,98 PLN", mileage: "" },
+            { date: "2025-03-05", action: "WYMIANA ŚWIEC ZAPŁONOWYCH NGK 94833 PLFER7A8EG", where: "MARMOT RADOMSKO", cost: "240 PLN (60 PLN/szt)", mileage: "67480 km" },
+            { date: "2024-12-28", action: "WYMIANA FILTRÓW: KABINOWY K1378A, OLEJU OE688/2, POWIETRZA AK376/1", where: "ALLEGRO SMA_FILTRON", cost: "123,63 PLN (50,12 + 20,53 + 52,98)", mileage: "66323 km" },
+            { date: "2024-12-28", action: "WYMIANA OLEJU VW 0W30 5L 504.00", where: "ALLEGRO eQuickFix", cost: "181,17 PLN", mileage: "66323 km" },
+            { date: "2024-10-20", action: "Zakup opon Michelin Alpin 7", where: "InOpony", cost: "650 PLN", mileage: "65000 km" },
+            { date: "2024-02-28", action: "Zakup i montaż lampek drzwiowych Audi, Quattro", where: "Allegro", cost: "92,00 PLN", mileage: "60260 km" },
+            { date: "2024-02-27", action: "Zakup opon Pirelli Powergy 235/55/19", where: "Oponeo", cost: "2384 PLN", mileage: "60256 km" },
+            { date: "2024-02-24", action: "Zakup felg 19\"", where: "OLX", cost: "2800 PLN", mileage: "60200 km" },
+            { date: "2024-02-23", action: "Wymiana oleju w skrzyni biegów, 3 filtrów skrzyni, uszczelki pod mechatroniką, oleju w Haldex, tylnym moście i skrzyni rozdzielczej", where: "Auto naprawa Mario Przedbórz", cost: "2900 PLN", mileage: "60256 km" },
+            { date: "2024-02-13", action: "WYMIANA AKUMULATORA ENRG580901076 80Ah 760(EN)", where: "INTER CARS RADOMSKO", cost: "800 PLN", mileage: "60143 km" },
+            { date: "2024-02-10", action: "MONTAŻ ZABEZPIECZENIA SEO CANBLU", where: "CZĘSTOCHOWA KLONOWICZA 58", cost: "2000 PLN", mileage: "60100 km" },
+            { date: "2024-02-02", action: "ZAKUP POLISY OC/AC HDI NR 920039444102", where: "WIŚNIEWSCY", cost: "2485 PLN", mileage: "59801 km" },
+            { date: "2024-02-01", action: "ZAKUP AUTA", where: "AUTOFIBAK", cost: "145500 PLN", mileage: "59801 km" },
+            { date: "2023-12-19", action: "WYMIANA OLEJU, FILTRA OLEJU CASTROL 5W30 + CZYNNIK KLIMATYZACJI R134A", where: "ROM-CAR", cost: "0 PLN", mileage: "59766 km" },
+            { date: "2022-12-02", action: "WYMIANA OLEJU, FILTRA OLEJU, POWIETRZA, KABINOWEGO 5W40 C3", where: "Brak danych", cost: "", mileage: "49124 km" },
+            { date: "2021-05-14", action: "WYMIANA OLEJU, FILTRA OLEJU, FILTRA POWIETRZA 5W40", where: "JM AUTO SERWIS", cost: "0 PLN", mileage: "27237 km" },
+            { date: "2020-06-02", action: "WYMIANA OLEJU", where: "ASO", cost: "0 PLN", mileage: "18149 km" },
+            { date: "2019-10-17", action: "WYMIANA OLEJU", where: "ASO", cost: "0 PLN", mileage: "11729 km" },
+            { date: "2018-10-15", action: "PRZEGLĄD PRZEDSPRZEDAŻNY", where: "ASO", cost: "0 PLN", mileage: "6 km" }
+        ]
+    },
+    superb: {
+        name: "Skoda Superb",
+        specs: {
+            "VIN": "TMBAF73T9E9031042",
+            "Nr rejestracyjny": "ERA RM17",
+            "Rok produkcji": "2013",
+            "Kod silnika": "CFGB",
+            "Nr silnika": "CFG 392476",
+            "Kod producenta": "3T4395",
+            "Kod koloru": "1Z1Z CZERŃ MAGICZNA",
+            "Data pierw. rej.": "02.12.2013",
+            "Data zakupu": "07.05.2018"
+        },
+        history: [
+            { date: "2026-08-22", action: "WYMIANA TARCZ TYŁ ATE 282MM + KLOCKI ATE", where: "ALLEGRO Moto-Equip-PRO", cost: "469,82 PLN", mileage: "135238 km" },
+            { date: "2026-08-22", action: "WYMIANA AMORTYZATORÓW TYŁ MEYLE (2 szt) + OSŁONY KAMOKA", where: "ALLEGRO 7000obrotów / AutoHub24", cost: "303,88 PLN (277,50 + 26,38)", mileage: "135238 km" },
+            { date: "2026-08-22", action: "WYMIANA OSŁON TARCZ HAMULCOWYCH TYŁ TOPGER", where: "ALLEGRO record24_eu", cost: "63,32 PLN", mileage: "135238 km" },
+            { date: "2026-04-18", action: "WYMIANA OLEJU CASTROL 5W30 5L + FILTRY (K1111A, OE688, PE973/3, AP139/2)", where: "", cost: "", mileage: "133234 km" },
+            { date: "2025-11-28", action: "ZAKUP: Olej Castrol 5W30 5L + Filtr paliwa PE973/3 + Płukanka Liqui Moly", where: "ALLEGRO SMA_CASTROL / NordaParts", cost: "246,50 PLN (179,80 + 31,90 + 34,80)", mileage: "" },
+            { date: "2025-07-04", action: "NAPRAWA WIĄZKI ELEKTRYCZNEJ CZUJNIKA CIŚNIENIA DOŁADOWANIA", where: "DOM", cost: "0,00 PLN", mileage: "129528 km" },
+            { date: "2025-04-25", action: "WYMIANA CZUJNIKA POZIOMU PŁYNU SPRYSKIWACZY FEBI + ZAKUP FILTRÓW OE688 i K1111A", where: "ALLEGRO PunktOlejowy", cost: "56,94 PLN (12,07 + 31,09 + 13,78)", mileage: "128520 km" },
+            { date: "2025-04-21", action: "WYMIANA TARCZ PRZÓD ATE 312mm + KLOCKI CERAMICZNE ATE", where: "ALLEGRO MOTOSTACJA24", cost: "659,51 PLN (429,70 + 229,81)", mileage: "128505 km" },
+            { date: "2025-04-05", action: "DUŻY SERWIS SILNIKA: Termostat Febi, obudowa i chłodnica oleju Febi, uszczelki kolektora/EGR/przepustnicy, czyszczenie dolotu (orzeszkowanie), olej Castrol 5W30, filtr OE688, płyn chłodniczy, komplet świec żarowych BERU GE115", where: "MARMOT RADOMSKO / ALLEGRO", cost: "836,45 PLN (części)", mileage: "128355 km" },
+            { date: "2024-12-28", action: "WYMIANA OLEJU VW 0W30 5L + KOMPLET FILTRÓW FILTRON", where: "ALLEGRO eQuickFix / SMA_FILTRON", cost: "289,51 PLN (181,17 + 108,34)", mileage: "127564 km" },
+            { date: "2023-09-16", action: "WYMIANA OLEJU CASTROL EDGE LL 5W30 + KOMPLET FILTRÓW", where: "ALLEGRO SMA_CASTROL / dlakierowcy_com1", cost: "281,59 PLN (169,99 + 111,60)", mileage: "120593 km" },
+            { date: "2023-08-29", action: "WYMIANA PIÓR WYCIERACZEK BOSCH AEROTWIN A187S", where: "ALLEGRO 7000obrotów4", cost: "94,40 PLN", mileage: "120840 km" },
+            { date: "2023-04-26", action: "WYMIANA KLOCKÓW HAMULCOWYCH TYŁ ORYGINAŁ VW", where: "ALLEGRO SKLEPBROCAR", cost: "120 PLN", mileage: "118178 km" },
+            { date: "2023-04-08", action: "WYMIANA PRZYCISKU START-STOP", where: "ALLEGRO SKODA-CENTRUM", cost: "169 PLN", mileage: "117986 km" },
+            { date: "2022-10-18", action: "WYMIANA ŚWIECY ŻAROWEJ 4 CYLINDER BERU", where: "ALLEGRO", cost: "40,00 PLN", mileage: "115200 km" },
+            { date: "2022-07-31", action: "WYMIANA ROZRZĄDU I POMPY WODY INA + PASEK CONTI + OLEJ CASTROL 5W30 + KOMPLET FILTRÓW", where: "ALLEGRO", cost: "862,89 PLN (533 + 40,35 + 184 + 105,54)", mileage: "113923 km" },
+            { date: "2020-11-26", action: "WYMIANA OLEJU CASTROL 5W30 + KOMPLET FILTRÓW FILTRON", where: "ALLEGRO", cost: "220,95 PLN (134,99 + 85,96)", mileage: "105584 km" },
+            { date: "2019-03-22", action: "WYMIANA OLEJU CASTROL 5W30 + KOMPLET FILTRÓW", where: "Sklep motoryzacyjny", cost: "349,87 PLN", mileage: "98144 km" },
+            { date: "2018-11-23", action: "WYMIANA ŚWIECY ŻAROWEJ 1 CYLINDER BOSCH", where: "INTER CARS RADOMSKO", cost: "37 PLN", mileage: "96521 km" },
+            { date: "2018-05-11", action: "ZAKUP FELG, OPON I MONTAŻ", where: "OPONEO / RADOMSKO", cost: "2723 PLN (1740 + 908 + 75)", mileage: "92200 km" }
+        ]
+    },
+    traktor: {
+        name: "Traktor McCulloch",
+        specs: {
+            "Model": "McCulloch 200 (Rok prod. 2015)",
+            "VIN": "960510069 01",
+            "Olej silnikowy": "Briggs SAE30 (ok. 0,6L - 1,4L)",
+            "Filtr oleju": "492932 / 492932S",
+            "Filtr powietrza": "591344 / 594201 (125x76x38 mm)",
+            "Filtr paliwa": "691035",
+            "Świeca zapłonowa": "Champion XC92YC",
+            "Pasek noży": "Oryg. 5324458-80 / Mitsuboshi 19-05020 (42 cale)",
+            "Pasek jazdy": "Oryg. 532 44 27-81"
+        },
+        history: [
+            { date: "2026-05-30", action: "Wymiana oleju w skrzyni biegów 5W50 (3L)", where: "Zgrzebniccy", cost: "135 PLN", mileage: "" },
+            { date: "2026-05-30", action: "Wymiana paska jazdy zamiennik", where: "Allegro janco-sklep", cost: "72,29 PLN", mileage: "" },
+            { date: "2026-05-30", action: "Wymiana paska noży Mitsuboshi 19-05020", where: "Allegro sklep_ekosiarki", cost: "53,80 PLN", mileage: "" },
+            { date: "2025-04-24", action: "Serwis wiosenny: Olej (26 PLN), Filtr oleju 492932S (15,40 PLN), Filtr powietrza (16,75 PLN), Świece Champion XC92YC (49,47 PLN)", where: "Allegro SklepAdrol", cost: "107,62 PLN", mileage: "" },
+            { date: "2024-04-19", action: "Wymiana oleju + Demontaż napędu", where: "Allegro", cost: "75 PLN", mileage: "" },
+            { date: "2023-04-15", action: "Wymiana oleju, filtra oleju, paliwa i powietrza", where: "", cost: "", mileage: "" },
+            { date: "2022-08-05", action: "Wymiana paska Mitsuboshi 19-05020", where: "Husqvarna Radomsko", cost: "153 PLN", mileage: "" },
+            { date: "2022-08-04", action: "Wymiana noży", where: "Allegro naprawa-kosiarek", cost: "130 PLN", mileage: "" },
+            { date: "2022-05-02", action: "Wymiana oleju, filtra oleju, paliwa i powietrza", where: "", cost: "", mileage: "" },
+            { date: "2022-04-17", action: "Montaż kraniku paliwa", where: "Romos Radomsko", cost: "15 PLN", mileage: "" }
+        ]
+    },
+    kosiarka: {
+        name: "Kosiarka Stiga",
+        specs: {
+            "Zakup": "2016",
+            "Olej": "Briggs 4T SAE30",
+            "Filtr powietrza": "Briggs & Stratton 593260 (11x67x34 mm)",
+            "Świeca zapłonowa": "Champion XC92YC"
+        },
+        history: [
+            { date: "2026-05-27", action: "Zakup noża", where: "Allegro bl-system_pl", cost: "54,80 PLN", mileage: "" },
+            { date: "2025-04-24", action: "Wymiana oleju + Wymiana filtra powietrza Briggs 593260", where: "Allegro SklepAdrol", cost: "11,90 PLN", mileage: "" },
+            { date: "2024-04-19", action: "Wymiana oleju i filtra powietrza", where: "", cost: "12,63 PLN", mileage: "" },
+            { date: "2023-05-15", action: "Wymiana oleju", where: "", cost: "", mileage: "" },
+            { date: "2022-04-30", action: "Wymiana oleju i filtra powietrza", where: "", cost: "19,99 PLN", mileage: "" }
+        ]
+    }
+}
+let garageData = {};
+let currentVehicle = "a3";
+
+async function initApp() {
+    try {
+        const snap = await docRef.get();
+        if (snap.exists && snap.data().vehicles) {
+            garageData = snap.data().vehicles;
+        } else {
+            garageData = initialData;
+            await docRef.set({ vehicles: garageData }, { merge: true });
+        }
+        document.getElementById("dbStatus").classList.add("online");
+    } catch (err) {
+        console.error("Błąd Firebase:", err);
+        garageData = initialData;
+    }
+    renderTabs();
+    selectVehicle(currentVehicle);
+}
+
+async function syncToFirebase() {
+    try {
+        await docRef.set({ vehicles: garageData }, { merge: true });
+    } catch (err) {
+        alert("Błąd zapisu w bazie: " + err.message);
+    }
+}
+
+window.renderTabs = function() {
+    const tabs = document.getElementById("vehicleTabs");
+    tabs.innerHTML = "";
+    Object.keys(garageData).forEach(key => {
+        const btn = document.createElement("button");
+        btn.className = "tab-btn" + (key === currentVehicle ? " active" : "");
+        btn.textContent = garageData[key].name;
+        btn.onclick = () => selectVehicle(key);
+        tabs.appendChild(btn);
+    });
+};
+
+window.selectVehicle = function(key) {
+    currentVehicle = key;
+    renderTabs();
+    const specs = garageData[key].specs || {};
+    document.getElementById("specsContent").innerHTML = Object.entries(specs)
+        .map(([k, v]) => `<div class="spec-row"><span class="spec-key">${k}:</span><span class="spec-val">${v}</span></div>`)
+        .join("");
+    renderHistory();
+};
+
+window.renderHistory = function() {
+    const list = document.getElementById("historyList");
+    const query = document.getElementById("searchInput").value.toLowerCase();
+    const history = garageData[currentVehicle].history || [];
+    history.sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+
+    let totalCost = 0, maxMileage = 0, lastOilMileage = null;
+    history.forEach(item => {
+        if (item.cost) {
+            const m = item.cost.replace(/\s+/g, '').replace(',', '.').match(/(\d+(\.\d+)?)/);
+            if (m) totalCost += parseFloat(m[1]);
+        }
+        if (item.mileage) {
+            const kmMatch = item.mileage.replace(/\s+/g, '').match(/(\d+)/);
+            if (kmMatch) {
+                const km = parseInt(kmMatch[1]);
+                if (km > maxMileage) maxMileage = km;
+                if (!lastOilMileage && item.action.toLowerCase().includes("olej")) lastOilMileage = km;
+            }
+        }
+    });
+
+    document.getElementById("statMileage").textContent = maxMileage > 0 ? maxMileage.toLocaleString('pl-PL') + " km" : "Brak danych";
+    document.getElementById("statLastOil").textContent = lastOilMileage ? `Olej przy: ${lastOilMileage.toLocaleString('pl-PL')} km` : "Olej: brak przebiegu";
+    document.getElementById("statCost").textContent = totalCost.toLocaleString('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " PLN";
+    document.getElementById("statCount").textContent = `${history.length} wpisów`;
+
+    list.innerHTML = history
+        .filter(i => (i.action || "").toLowerCase().includes(query) || (i.where || "").toLowerCase().includes(query) || (i.date || "").includes(query))
+        .map(item => {
+            const idx = history.indexOf(item);
+            return `<div class="history-item">
+                <div class="h-top"><span class="h-date">📅 ${item.date || "Brak daty"}</span>${item.mileage ? `<span class="h-mileage">🛣️ ${item.mileage}</span>` : ""}</div>
+                <div class="h-title">${item.action}</div>
+                <div class="h-bottom"><span>🏪 ${item.where || "-"}</span><div>${item.cost ? `<span class="h-cost">${item.cost}</span>` : ""} <button class="del-btn" onclick="deleteEntry(${idx})">🗑️</button></div></div>
+            </div>`;
+        }).join("");
+};
+
+window.toggleSection = id => document.getElementById(id).classList.toggle("open");
+window.openModal = () => {
+    document.getElementById("inpDate").value = new Date().toISOString().split('T')[0];
+    ["inpMileage", "inpAction", "inpWhere", "inpCost"].forEach(id => document.getElementById(id).value = "");
+    document.getElementById("addModal").classList.add("open");
+};
+window.closeModal = () => document.getElementById("addModal").classList.remove("open");
+
+window.saveEntry = async function() {
+    const action = document.getElementById("inpAction").value.trim();
+    if (!action) return alert("Wpisz opis czynności!");
+    const mileage = document.getElementById("inpMileage").value.trim();
+    const cost = document.getElementById("inpCost").value.trim();
+    garageData[currentVehicle].history.unshift({
+        date: document.getElementById("inpDate").value,
+        mileage: mileage && !mileage.toLowerCase().includes("km") ? mileage + " km" : mileage,
+        action,
+        where: document.getElementById("inpWhere").value.trim(),
+        cost: cost && !cost.toLowerCase().includes("pln") && !isNaN(cost.replace(',', '.')) ? cost + " PLN" : cost
+    });
+    closeModal();
+    renderHistory();
+    await syncToFirebase();
+};
+
+window.deleteEntry = async function(idx) {
+    if (confirm("Usunąć ten wpis?")) {
+        garageData[currentVehicle].history.splice(idx, 1);
+        renderHistory();
+        await syncToFirebase();
+    }
+};
+
+window.exportCSV = function() {
+    let csv = "\uFEFFPojazd;Data;Przebieg;Czynność;Gdzie/Marka;Koszt\n";
+    Object.values(garageData).forEach(v => (v.history || []).forEach(h => {
+        csv += [v.name, h.date || "", h.mileage || "", (h.action || "").replace(/;/g, ","), (h.where || "").replace(/;/g, ","), (h.cost || "").replace(/;/g, ",")].join(";") + "\n";
+    }));
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
+    link.download = `Moj_Garaz_${new Date().toISOString().split('T')[0]}.csv`;
+    link.click();
+};
+
+initApp();
+</script>
+</body>
+</html>
+
